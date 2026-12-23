@@ -3,9 +3,9 @@ import { ConnectionAccumulator, StreamoRecordSerializer } from '../StreamoRecord
 export function makeVerifiedWritableStream (record, publicKey) {
   const accumulator = new ConnectionAccumulator(
     new StreamoRecordSerializer(record, publicKey),
-    result => {
-      if (!result.accepted) throw new Error(`makeVerifiedWritableStream: rejected batch (${result.reason})`)
+    ({ accepted, reason }) => {
+      if (!accepted) throw new Error(`rejected batch: ${reason}`)
     }
   )
-  return new WritableStream({ write: frame => accumulator.write(frame) })
+  return new WritableStream({ write: bytes => accumulator.write(bytes) })
 }

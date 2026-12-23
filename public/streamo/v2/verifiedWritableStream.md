@@ -18,6 +18,7 @@ The way into canon. Bytes that come from somewhere we don't trust get checked he
 **What's open, and his.**
 - A batch the record already has is dropped without a word. A test pins that it is. Whether it should stay quiet is his: *"whatever the mirror says is right."*
 - Whether the error should carry its reason as a field as well as in its message, so whoever catches it doesn't have to read text. Both sets of ideas got there separately. It's still loud, and it leaves the decision to the catcher, which fits his *"I want to enable conflict resolution decisions, not make them"* (10-13).
+- The first rewrite from this page dropped the function's name from the error's message, since nothing here said to keep it. Whether it should come back is a small call for the walk-through, and it's the one thing the comparison found this page missing.
 - Whether this file is one of the rough sketches or one of the precious ones (09-28).
 - Whether this page goes public with streamo, or lives in the grove and points here.
 

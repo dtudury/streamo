@@ -100,6 +100,20 @@ async function writeAll (stream, frames) {
   }
 }
 
+function joined (parts) {
+  const out = new Uint8Array(parts.reduce((n, part) => n + part.length, 0))
+  let at = 0
+  for (const part of parts) {
+    out.set(part, at)
+    at += part.length
+  }
+  return out
+}
+
+function chunksOf (record) {
+  return record._chunks.map(({ uint8Array }) => [...uint8Array])
+}
+
 describe(import.meta.url, ({ test }) => {
   test('a correctly signed batch is appended', async ({ assert }) => {
     const { frames, publicKey, draft } = await signedFrames({ 'hello.md': 'signed\n' })
@@ -202,5 +216,54 @@ describe(import.meta.url, ({ test }) => {
     assert.ok(error, 'a frame past the limit is an error, before its body arrives')
     assert.ok(/exceeds/.test(error.message), 'and it says so')
     assert.equal(record.byteLength, 0)
+  })
+
+  // Pinned to today, for the framing both doors share: the trusted one, a record's own
+  // writable side, and the checked one, here. A rewrite of the framing, or a later choice
+  // about copying, shows up as one of these changing on purpose.
+
+  test('the same wire, cut at any byte, lands the same chunks through both doors', async ({ assert }) => {
+    const { frames, publicKey, draft } = await signedFrames({ 'hello.md': 'signed\n' })
+    const wire = joined(frames)
+    const whole = new StreamoRecord({ recaller: new Recaller('whole') })
+    assert.equal(await writeAll(whole.makeWritableStream(), [wire]), null)
+    assert.equal(whole.byteLength, draft.byteLength, 'the whole wire is the whole chain')
+    const expected = chunksOf(whole)
+
+    for (let at = 0; at <= wire.length; at++) {
+      const pieces = [wire.subarray(0, at), wire.subarray(at)]
+      const trusted = new StreamoRecord({ recaller: new Recaller(`trusted-${at}`) })
+      const checked = new StreamoRecord({ recaller: new Recaller(`checked-${at}`) })
+      assert.equal(await writeAll(trusted.makeWritableStream(), pieces), null, `trusted, cut at ${at}`)
+      assert.equal(await writeAll(makeVerifiedWritableStream(checked, publicKey), pieces), null, `checked, cut at ${at}`)
+      assert.deepEqual(chunksOf(trusted), expected, `trusted, cut at ${at}`)
+      assert.deepEqual(chunksOf(checked), expected, `checked, cut at ${at}`)
+    }
+  })
+
+  test('the trusted door keeps copies, and the checked door keeps views into what it was given, for now', async ({ assert }) => {
+    const { frames, publicKey } = await signedFrames({ 'hello.md': 'signed\n' })
+    const trustedWire = joined(frames)
+    const checkedWire = joined(frames)
+    const trusted = new StreamoRecord({ recaller: new Recaller('copies') })
+    const checked = new StreamoRecord({ recaller: new Recaller('views') })
+    assert.equal(await writeAll(trusted.makeWritableStream(), [trustedWire]), null)
+    assert.equal(await writeAll(makeVerifiedWritableStream(checked, publicKey), [checkedWire]), null)
+
+    assert.ok(trusted._chunks.every(({ uint8Array }) => uint8Array.buffer !== trustedWire.buffer), 'the trusted door copied every chunk')
+    assert.ok(checked._chunks.every(({ uint8Array }) => uint8Array.buffer === checkedWire.buffer), 'the checked door kept every chunk as a view into the bytes it was given')
+  })
+
+  test('two batches in one write both land, in order', async ({ assert }) => {
+    const { batches, lengths, publicKey } = await signedBatches([
+      { 'hello.md': 'signed\n' },
+      { 'hello.md': 'signed\n', 'later.md': 'signed later\n' }
+    ])
+    const record = new StreamoRecord({ recaller: new Recaller('in-order') })
+
+    const error = await writeAll(makeVerifiedWritableStream(record, publicKey), [joined(batches.flat())])
+    assert.equal(error, null)
+    assert.equal(record.byteLength, lengths[1], 'both batches landed')
+    assert.deepEqual(record.get(), { 'hello.md': 'signed\n', 'later.md': 'signed later\n' })
   })
 })

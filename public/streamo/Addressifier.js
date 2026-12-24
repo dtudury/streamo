@@ -94,66 +94,11 @@ export class Addressifier {
   }
 
   makeReadableStream ({ fromOffset = 0, maxBatch = 256 * 1024 } = {}) {
-    const self = this
-    let index = 0
-    while (index < self._chunks.length && self._chunks[index].offset < fromOffset) index++
-    return new ReadableStream({
-      async pull (controller) {
-        while (index >= self._chunks.length) {
-          if (self.#closed) { controller.close(); return }
-          await self.#nextChunk
-          if (self.#closed && index >= self._chunks.length) { controller.close(); return }
-        }
-        const start = index
-        let total = 0
-        while (index < self._chunks.length) {
-          const len = self._chunks[index].uint8Array.length
-          if (index > start && total + 4 + len > maxBatch) break
-          total += 4 + len
-          index++
-        }
-        const frame = new Uint8Array(total)
-        const view = new DataView(frame.buffer)
-        let pos = 0
-        for (let i = start; i < index; i++) {
-          const { uint8Array } = self._chunks[i]
-          view.setUint32(pos, uint8Array.length, true)
-          pos += 4
-          frame.set(uint8Array, pos)
-          pos += uint8Array.length
-        }
-        controller.enqueue(frame)
-      }
-    })
+    throw new Error('framing cut out for a blind rewrite: see framing.md')
   }
 
   makeWritableStream (maxFrameSize = 64 * 1024 * 1024) {
-    const self = this
-    let buf = new Uint8Array(0)
-    let bufOffset = 0
-    return new WritableStream({
-      write (incoming) {
-        const leftover = buf.length - bufOffset
-        if (leftover === 0) buf = incoming
-        else {
-          const next = new Uint8Array(leftover + incoming.length)
-          next.set(buf.subarray(bufOffset), 0)
-          next.set(incoming, leftover)
-          buf = next
-        }
-        bufOffset = 0
-        while (buf.length - bufOffset >= 4) {
-          const view = new DataView(buf.buffer, buf.byteOffset + bufOffset, 4)
-          const len = view.getUint32(0, true)
-          if (len === 0) throw new Error('malformed frame: zero-length chunk')
-          if (len > maxFrameSize) throw new Error(`malformed frame: length ${len} exceeds ${maxFrameSize}`)
-          if (buf.length - bufOffset < 4 + len) break
-          const code = new Uint8Array(buf.subarray(bufOffset + 4, bufOffset + 4 + len))
-          self.append(code)
-          bufOffset += 4 + len
-        }
-      }
-    })
+    throw new Error('framing cut out for a blind rewrite: see framing.md')
   }
 
   #indexAt (byteIndex, strict = true) {

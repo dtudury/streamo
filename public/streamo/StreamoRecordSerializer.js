@@ -61,44 +61,9 @@ export class ConnectionAccumulator {
     this.serializer = serializer
     this.onBatchResult = onBatchResult
     this.repo = serializer.repo
-    this.buf = new Uint8Array(0)
-    this.bufOffset = 0
-    this.chunks = []
-    this.maxFrameSize = 64 * 1024 * 1024
   }
 
   async write (incoming) {
-    const leftover = this.buf.length - this.bufOffset
-    if (leftover === 0) this.buf = incoming
-    else {
-      const next = new Uint8Array(leftover + incoming.length)
-      next.set(this.buf.subarray(this.bufOffset), 0)
-      next.set(incoming, leftover)
-      this.buf = next
-    }
-    this.bufOffset = 0
-    while (this.buf.length - this.bufOffset >= 4) {
-      const view = new DataView(this.buf.buffer, this.buf.byteOffset + this.bufOffset, 4)
-      const len = view.getUint32(0, true)
-      if (len === 0) throw new Error('malformed frame: zero-length chunk')
-      if (len > this.maxFrameSize) throw new Error(`malformed frame: length ${len} exceeds ${this.maxFrameSize}`)
-      if (this.buf.length - this.bufOffset < 4 + len) break
-      const code = this.buf.subarray(this.bufOffset + 4, this.bufOffset + 4 + len)
-      this.bufOffset += 4 + len
-
-      const codec = this.repo.footerToCodec[code.at(-1)]
-      if (codec?.type === 'SIGNATURE') {
-        if (this.repo.addressOf(code) !== undefined) {
-          this.chunks = []
-          continue
-        }
-        const batch = { chunks: this.chunks, sig: code }
-        this.chunks = []
-        const result = await this.serializer.submit(batch)
-        this.onBatchResult(result)
-      } else {
-        this.chunks.push(code)
-      }
-    }
+    throw new Error('framing cut out for a blind rewrite: see framing.md')
   }
 }

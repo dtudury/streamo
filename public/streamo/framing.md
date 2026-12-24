@@ -35,9 +35,11 @@ The two doors cut the same way, nearly line for line. Everything that differs be
 - **The empty frame.** His July sketch had a zero length as a ping. Today it throws, and a ping became something else.
 - **His own v2 framing,** uncommitted since 10-08: a length, then where it goes, then the bytes, with *"!!! deferred: dedupe with ContentMap and Addressifier changes."* It's a different shape of frame. Anything shared now is today's frame, and his stays beside it, his and open.
 - **`wireByteLength`,** which only his `Upstream.js` reads.
+- **Sharing the cut.** Written again from this page alone, each door still cut its own frames, and the one who wrote it said that was a choice: nothing here asks for the cut to be shared, and with his framing beside today's, sharing it read to her as his call. So it's his, and open.
+- **What's left over, in the trusted door.** Written again from this page, the trusted door copies what's left at the end of each write, where the old one kept a view of it. No test notices either way.
 - **Whether this page goes public** with streamo, or lives in the grove.
 
-**Its tests** are in `Addressifier.test.js` and `v2/verifiedWritableStream.test.js`. The ones that cut the same wire at every byte, through both doors, are the ones that catch a cutting bug. A test that sends the whole wire at once didn't.
+**Its tests** are in `Addressifier.test.js` and `v2/verifiedWritableStream.test.js`. The ones that cut the same wire at every byte, through both doors, are the ones that catch a cutting bug. A test that sends the whole wire at once didn't. Three ways of breaking it hang the run instead of failing: the length read in the wrong byte order, either way, and the writer starting later than it was asked. They'd be better as failures.
 
 How this page got here is in the grove, at `memory/framing-turtle-round.md`, with the evidence and the ideas it points at.
 

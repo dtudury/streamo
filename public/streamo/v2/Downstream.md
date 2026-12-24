@@ -7,8 +7,9 @@ How a hub serves the ones below it. It takes the hub that holds canon, and for e
 **The append is the apply.** Stonechat, on 10-01: *"the server appends the client's update, and a watch notices the session changed and reacts by appending canon. The append is the apply"* (`@6115236`). Nothing answers the client. The server's copy changes, and what changed goes out because it changed. Whether a frame is current is the wire's question, not the store's: *"'is this frame current?' is a wire concept"* (`@6075074`).
 
 **His sketch, and how far it got.** It's in his working tree, uncommitted, and it's his. He kept our September `Downstream` below his, renamed `Shdownstream`.
-- **Started:** a watch on the hub that clones the session and logs. What it was going to do is write canon after each client's `have` into the server's session, so the client's copy fills in.
-- **Roughed in, and commented out:** reading what the client sends. `mapDeframed` buffers whatever arrives and cuts frames by a 4-byte length, and the handler clones the session at the frame's offset, appends, and decodes. That's his *"appended to a fork, read."*
+- **Started,** by copying Upstream's: its session is `new Recaller('upstream session')`, and its watch is named *'for outgoing session changes from the client'*, word for word. The watch is on the hub, and it clones the session and logs. By the design, what it would do is write canon after each client's `have` into the server's session, so the client's copy fills in.
+- **A live handler** that only logs what arrives.
+- **Sketched, and commented out:** reading what the client sends. `mapDeframed` buffers whatever arrives and cuts frames by a 4-byte length, and the handler clones the session at the frame's offset, appends, and decodes. That's his *"appended to a fork, read."* It isn't consistent yet: `mapDeframed` reads the first four bytes as the length, the handler reads the same four as the offset, and `mapDeframed` is defined with one parameter and called with two.
 
 **What a rewrite has to keep.**
 - Nothing goes back as an answer, only as a change.

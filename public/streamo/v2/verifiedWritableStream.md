@@ -13,7 +13,7 @@ The way into canon. Bytes that come from somewhere we don't trust get checked he
 - **Whole or nothing.** A rejected batch leaves the record exactly as it was.
 - **Bytes as they come.** One write can hold several frames, or part of one, since a read from a draft's stream can hold several. The stream doesn't count on a write being a frame.
 - **Any record with what the `.d.ts` lists.** A hub's mirror goes through it, not only a `StreamoRecord`.
-- **It reads with the accumulator next door.** `ConnectionAccumulator`, in `StreamoRecordSerializer.js`, does the framing and the check. This piece adds the stream and the throw, and doesn't do its own reading. The framing is cut nearly the same in two other places, and this piece's own test cuts it a fourth time, in `wireFrames`, so it may want a turtle of its own one day.
+- **It reads with the accumulator next door.** `ConnectionAccumulator`, in `StreamoRecordSerializer.js`, does the framing and the check. This piece adds the stream and the throw, and doesn't do its own reading. The framing it reads has a turtle of its own now, [framing](../framing.md), which tells the two doors that read it side by side.
 
 **What's open, and his.**
 - A batch the record already has is dropped without a word. A test pins that it is. Whether it should stay quiet is his: *"whatever the mirror says is right."*

@@ -1,5 +1,12 @@
 import { ContentMap } from './ContentMap.js'
 
+function joined (head, tail) {
+  const bytes = new Uint8Array(head.length + tail.length)
+  bytes.set(head, 0)
+  bytes.set(tail, head.length)
+  return bytes
+}
+
 export class Addressifier {
   _chunks = []
   #contentMap = new ContentMap()
@@ -94,11 +101,53 @@ export class Addressifier {
   }
 
   makeReadableStream ({ fromOffset = 0, maxBatch = 256 * 1024 } = {}) {
-    throw new Error('framing cut out for a blind rewrite: see framing.md')
+    let index = this._chunks.findIndex(({ offset }) => offset >= fromOffset)
+    if (index === -1) index = this._chunks.length
+    return new ReadableStream({
+      pull: async controller => {
+        while (index >= this._chunks.length) {
+          if (this.#closed) return controller.close()
+          await this.#nextChunk
+        }
+        const batch = []
+        let size = 0
+        while (index < this._chunks.length) {
+          const { uint8Array } = this._chunks[index]
+          if (batch.length && size + 4 + uint8Array.length > maxBatch) break
+          batch.push(uint8Array)
+          size += 4 + uint8Array.length
+          index++
+        }
+        const frame = new Uint8Array(size)
+        const view = new DataView(frame.buffer)
+        let at = 0
+        for (const chunk of batch) {
+          view.setUint32(at, chunk.length, true)
+          frame.set(chunk, at + 4)
+          at += 4 + chunk.length
+        }
+        controller.enqueue(frame)
+      }
+    })
   }
 
   makeWritableStream (maxFrameSize = 64 * 1024 * 1024) {
-    throw new Error('framing cut out for a blind rewrite: see framing.md')
+    let leftover = new Uint8Array(0)
+    return new WritableStream({
+      write: incoming => {
+        const bytes = leftover.length ? joined(leftover, incoming) : incoming
+        let at = 0
+        while (bytes.length - at >= 4) {
+          const length = new DataView(bytes.buffer, bytes.byteOffset + at, 4).getUint32(0, true)
+          if (!length) throw new Error('malformed frame: zero-length chunk')
+          if (length > maxFrameSize) throw new Error(`malformed frame: length ${length} exceeds ${maxFrameSize}`)
+          if (bytes.length - at < 4 + length) break
+          this.append(bytes.slice(at + 4, at + 4 + length))
+          at += 4 + length
+        }
+        leftover = bytes.slice(at)
+      }
+    })
   }
 
   #indexAt (byteIndex, strict = true) {

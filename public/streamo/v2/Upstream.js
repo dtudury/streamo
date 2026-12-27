@@ -1,6 +1,87 @@
 import { Hub } from './Hub.js'
 import { makeVerifiedWritableStream } from './verifiedWritableStream.js'
 import { hexToBytes, bytesToHex } from '../utils.js'
+import { Recaller } from '../utils/Recaller.js'
+import { StreamoRecord } from '../StreamoRecord.js'
+import { Opaque } from '../Opaque.js'
+import { deepEncode } from './Downstream.js'
+/*
+{
+  touched: <DATE>,                    // any write updates it; a ping is an empty touch
+
+  records: {
+    "02ab…f7": {
+      name: "public",                 // label for you. display only, never derivation
+      have: 1234,                     // CLIENT writes. fork point: canon[0] starts here
+      canon:      [ <OPAQUE>, <OPAQUE> ],        // SERVER writes. positions implicit:
+                                                 //   have + running sum of lengths
+      candidates: [ { have: 1234, data: [<OPAQUE>] },      // CLIENT writes. same have = competing
+                    { have: 1555, data: [<OPAQUE>] } ],    // successive have = pipelining
+      ephemeral:  [ { have: 1234, data: [<OPAQUE>] } ]     // either side. never canon
+    }
+  }
+}
+*/
+export class Upstream {
+  constructor ({ recaller, connection }) {
+    this.hub = new Hub({ recaller })
+    let session = new StreamoRecord(new Recaller('upstream session'))
+    session.recaller.watch('for outgoing session changes from the client', () => {
+      console.log(' -- session.byteLength', session.byteLength)
+    })
+    connection.on('message', data => {
+      if (typeof data === 'string') throw new Error('string data in Upstream message', { cause: data })
+      console.log('message data', {data})
+    })
+    this.hub.recaller.watch('for client hub updates', () => {
+      const keys = [...this.hub.keys()]
+      if (!keys.length) return
+      console.log({keys, byteLength: session.byteLength})
+      const updatedSession = session.clone(session.byteLength)
+      let sessionDeepRefs = {}
+      if (updatedSession.byteLength) {
+        sessionDeepRefs = updatedSession.decode(updatedSession.byteLength - 1, true)
+      }
+      console.log('before', {sessionDeepRefs})
+      sessionDeepRefs.records ??= {}
+      for (const key of keys) {
+        const recordDeepRefs = (sessionDeepRefs.records[key] ??= {})
+        const mirrorLength = this.hub.getMirror(key).byteLength ?? 0
+        recordDeepRefs.have = updatedSession.encode(mirrorLength)
+        /** @type {StreamoRecord} */
+        const draft = this.hub.getDraft(key)
+        if (draft && draft.byteLength > mirrorLength) {
+          console.log('!!! deferred: dedupe with ContentMap and Addressifier changes')
+          recordDeepRefs.candidates ??= []
+          const recordVariable = updatedSession.encode({
+            have: mirrorLength, 
+            data: [
+              new Opaque(draft.slice(mirrorLength))
+            ]
+          })
+          if (!recordDeepRefs.candidates.includes(recordVariable)) {
+            recordDeepRefs.candidates.push(recordVariable)
+          }
+        }
+        // const ephemeralDeepRefs = (recordDeepRefs.ephemeral ??= [])
+        // if (this.hub.getEphemeral(key))
+      }
+      console.log('after', {sessionDeepRefs})
+      deepEncode(sessionDeepRefs, updatedSession)
+      if (updatedSession.byteLength > session.byteLength) {
+        sessionDeepRefs.touched = updatedSession.encode(new Date())
+        updatedSession.encode(sessionDeepRefs, true)
+        const update = updatedSession.slice(session.byteLength)
+        const frame = new Uint8Array(4 + 4 + update.length)
+        const prefix = new Uint32Array([session.byteLength, update.length])
+        console.log({prefix})
+        frame.set(new Uint8Array(prefix.buffer))
+        frame.set(update, 4 + 4)
+        connection.send(frame)
+      }
+    })
+  }
+}
 
 const KEY_BYTES = 33
 const LENGTH_PREFIX = 4
@@ -33,7 +114,7 @@ function framed (key, chunks) {
   return frame
 }
 
-export class Upstream {
+export class SchUpstream {
   #connection
   #writers = new Map()
   #asked = new Set()

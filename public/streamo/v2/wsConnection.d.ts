@@ -1,4 +1,4 @@
-export function wsConnection(ws: any): {
+export function wsConnection(ws: WebSocket): {
     send(data: any): void;
     on(event: any, fn: any): void;
     close(): void;

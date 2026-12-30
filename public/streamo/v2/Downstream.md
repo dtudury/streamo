@@ -18,7 +18,7 @@ How a hub serves the ones below it. It takes the hub that holds canon, and for e
 
 **What's committed today is ours,** from September: a `want` starts a reader from offset 0 and sends the record's bytes behind its key a chunk at a time, the transfer kind of chunk, and a binary frame is a proposal, written through [verifiedWritableStream](verifiedWritableStream.md). It's the request and response his design deleted, so it isn't the design. Read this page instead, and his words behind it.
 
-**What's open, and his.** Who prunes candidates. What the server does with a fork once it's read it. What ends a session. The frame. Whether proposals still reach canon only through verifiedWritableStream, the way ours do. And whether this page goes public with streamo, since it lives beside its code at his Christmas *"I think turtles living wherever they live is fine"* (`a100b5a9…@8329819`), and a push to streamo's GitHub waits for him.
+**What's open, and his.** Who prunes candidates. What the server does with a fork once it's read it. What ends a session. The frame. Whether proposals still reach canon only through verifiedWritableStream, the way ours do. Where this page lives is answered, beside its code, at his Christmas *"I think turtles living wherever they live is fine"* (`a100b5a9…@8329819`), and it's been public with streamo since 12-29, at his *"please push as we go."*
 
 *Kept as a turtle by Coot-4-a4 on 12-23, and brought up to date on 12-27 by coot-5-13-turtles: which kind each frame and chunk is, and where the page lives.*
 

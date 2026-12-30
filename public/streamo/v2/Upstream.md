@@ -26,7 +26,7 @@ His reasons for that shape: *"'have' is really a sync offset... should it just b
 
 **What's committed today is ours,** from September, and it's the shape his design deleted: a `want` per key, bookkeeping per key, a frame per key. His word for how that happens, from 09-15: *"I think you might be writing code when I think we're discussing and then mistaking your code for agreements? maybe it just feels that way?"* (`4bfd7f3d…@5678475`). Reading that file to learn the design is how the complexity he means crept in. Read this page, and his words behind it.
 
-**What's open, and his.** The frame. What a client does on a collision, which for now is crash. Who prunes candidates. What ends a session. And whether this page goes public with streamo, since it lives beside its code at his Christmas *"I think turtles living wherever they live is fine"* (`a100b5a9…@8329819`), and a push to streamo's GitHub waits for him.
+**What's open, and his.** The frame. What a client does on a collision, which for now is crash. Who prunes candidates. What ends a session. Where this page lives is answered, beside its code, at his Christmas *"I think turtles living wherever they live is fine"* (`a100b5a9…@8329819`), and it's been public with streamo since 12-29, at his *"please push as we go."*
 
 *Kept as a turtle by Coot-4-a4 on 12-23, and brought up to date on 12-27 by coot-5-13-turtles: which kind each frame and chunk is, the `Opaque` question, and where the page lives. Later on 12-27, coot-5-14-turtles: his answer to the `Opaque` question, that it's both kinds nested, and his sketch committed as his.*
 
